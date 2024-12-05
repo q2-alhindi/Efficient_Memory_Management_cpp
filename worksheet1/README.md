@@ -1,4 +1,17 @@
-# Worksheet 1
+# Worksheet 1: Efficient Memory Management in C++
+
+## Table of Contents
+- [Overview](#overview)
+- [Getting Started](#getting-started)
+  - [Essentials](#essentials)
+  - [Initisialing the project environment](#initisialing-the-project-environment)
+- [File Structure](#file-structure)
+- [Tasks](#tasks)
+  - [Task 1: Implementing a String Class](#task-1-implementing-a-string-class)
+  - [Task 2: Adding Automatic Reference Counting](#task-2-adding-automatic-reference-counting)
+  - [Task 3: Demonstrating Reference Count of Zero](#task-3-demonstrating-reference-count-of-zero)
+  - [Task 4: Implementing a Template Class for Reference Counting](#task-4-implementing-a-template-class-for-reference-counting)
+
 
 ## Overview
 
@@ -19,15 +32,15 @@ git clone https://gitlab.uwe.ac.uk/q2-alhendi/asp-worskheet1
 ```bash
 cd worksheet1
 ```
-3. To run any of the 4 tasks e.g task1
+3. To run any of the 4 tasks e.g task1 follow these steps:
 ```bash
 cd task1
 g++ main.cpp string.cpp -o run
 ./run
 ```
 
- ## File Structure
-The first 3 tasks consist of three main files for organization purposes, each serving a specific purpose:
+## File Structure
+The first 3 tasks consist of three files for organization purposes, each serving a specific purpose:
 
 1. **my_string.hpp**
    - **Purpose**: This is the header file that contains the declaration of the `my_string` class, including its member functions and variables. It provides the interface for creating and manipulating string objects.
@@ -46,6 +59,31 @@ In task 4, i added the following files:
 5. **point.hpp**
 - **Purpose**: The purpose of the `Point class` in Task 4 is to serve as a simple, testable object for verifying that the reference counting template class works as intended. 
 
+**Hierarichal representation**
+```bash
+.
+├── task1/
+│   ├── my_string.hpp 
+│   ├── string.cpp     
+│   └── main.cpp         
+│
+├── task2/
+│   ├── my_string.hpp      
+│   ├── string.cpp      
+│   └── main.cpp           
+│
+├── task3/
+│   ├── my_string.hpp      
+│   ├── string.cpp      
+│   └── main.cpp           
+│
+├── task4/
+│   ├── refcounted.hpp     
+│   ├── point.hpp         
+│   ├── my_string.hpp      
+│   ├── string.cpp      
+│   └── main.cpp            
+```
 ## Task 1: Implementing a String Class 
  This task involves implementing a my-string class that is later going to utilize reference counting for efficient memory management of strings.
 
@@ -56,6 +94,25 @@ In task 4, i added the following files:
 * Print the string to the console.
 
 ### Implementation Details
+**my_string.hpp** file details:
+```c++
+class my_string {
+public:
+    my_string ();
+    my_string(const char*);
+    my_string(my_string const& s);
+    my_string& operator= (my_string const& s);
+    ~my_string();
+    char getChar(const int& i) const;
+    void setChar(const int& i, const char& c);
+    void print() const;
+private:
+    char* data;
+};
+```
+In this header file, the `my_string class` and all its member functions, including the constructor and destructor, are declared but not implemented.
+
+**string.cpp** file details:
 
 **The default constructor** 
 ```c++
@@ -63,7 +120,7 @@ my_string::my_string() : data(new char[1]) {
     data[0] = '\0'; 
 }
 ```
-This constructor for `my_string` initializes an empty string which sets data to an empty string ('\0').
+ This constructor initializes an empty string by allocating a small amount of memory (a single character) and assigning it the null terminator ('\0')
 
 **The parameterized constructor**
 ```c++
@@ -73,7 +130,20 @@ my_string::my_string(const char* str) {
     strcpy(data, str);
 }
 ```
-This constructor creates a `my_string` object from a C-style string (const char*) which allocates memory to hold a copy of the input string, assigns it to data.
+This constructor allows the creation of a `my_string` object initialized with a specific string. It ensures the string is safely copied into dynamically allocated memory, allowing the `my_string` instance to manage its own copy independently of the original input.
+```c++
+int length = strlen(str)
+```
+Calculates the length of the input string str using strlen, which excludes the null terminator ('\0).
+```c++
+data = new char[length + 1];
+```
+Dynamically allocates memory for the string, including space for the null terminator.
+The +1 ensures enough space for the null terminator at the end of the string.
+```c++
+strcpy(data, str);:
+```
+Copies the content of the input string str (including the null terminator) into the dynamically allocated data buffer.
 
 **The copy constructor**
 ```c++
@@ -96,6 +166,28 @@ my_string& my_string::operator=(const my_string& s) {
 }
 ```
 This operator handles the assignment process, ensuring that the right resources are managed and that memory is handled safely.
+```c++
+if (this != &s)
+```
+ This if statement ensures that the assignment operator is not accidentally trying to assign an object to itself which could lead to unexpected behavior, such as deleting its own data.
+
+**main.cpp** file details:
+```c++
+my_string s("Hello world");
+    s.print();
+
+    {
+        my_string t = s;
+        s.print();
+        t.print();
+        std::cout << s.getChar(1) << std::endl;
+        s.print();
+        t.print();
+    }
+    s.setChar(1, 'E');
+    s.print();
+```
+A `my_string object` with the value "Hello world" is created and contents are printed. A copy of the string is then created using the copy constructor, and both the original and the copy are printed to verify they contain the same data. The character at a specific index is accessed using the `getChar` function and later modified with the `setChar` function to demonstrate string manipulation.
 
 ### Output
 ![alt text](image.png)
@@ -109,6 +201,13 @@ In Task 2, the my_string class is extended to include automatic reference counti
 * Print the string along with the reference count using the print method
 
 ### Implementation details
+**my_string.hpp** file details:
+```c++
+int* ref_count;
+```
+The only change made was adding this `ref_count` variable as a part of the `my_string` class  that keeps count of the objects that point to the same memory address.
+
+**string.cpp** file details:
 
 **The Constructor**
 ```c++
@@ -132,7 +231,7 @@ The `ref_count` variable is initialised which is intended to track how many inst
 **The copy constructor**
 ```c++
 my_string::my_string(const my_string& s) : data(s.data), ref_count(s.ref_count) {
-    (*ref_count)++; // Increment reference count
+    (*ref_count)++; 
 }
 ```
 The reference count is incremented by 1 when a new instance sharing the same memory address is created.
@@ -168,6 +267,7 @@ The destructor manages memory by safely deallocating resources only when no othe
 
 ### Output
 ![alt text](image-1.png)
+As shown in the image, the reference count is now displayed alongside the objects.
 
 ## Task 3: Demonstrating Reference Count of Zero
 This task involves modifying the destructor along with changing the main function to test the behaviour.
@@ -177,6 +277,8 @@ This task involves modifying the destructor along with changing the main functio
 * Test and verify the case when the reference count reaches zero, ensuring that memory is freed correctly.
 
 ### Implementation Details
+
+**string.cpp** file details:
 
 This is the destructor which is slightly changed in this task to demonstrate when the reference count reaches 0.
 ```c++
@@ -229,6 +331,8 @@ In Task 4, we transition from implementing reference counting directly within th
 
 ### Implementation Details 
 
+**refcounted.hpp** file details:
+
 **Template class implementation**
 ```c++
 template <typename T>
@@ -256,22 +360,25 @@ public:
 ```
 This snippet illustrates the constructor, copy constructor, and destructor of the reusable `ReferenceCounted` template class. These functions operate in the same way as they did in the `my_string` class, but they are now encapsulated in `ReferenceCounted` for broader application. This setup allows `ReferenceCounted` to manage reference counting for any class, enhancing code reuse and flexibility. All other functions in the my_string class also function the same way in this template.
 
+**point.hpp** file details:
+
 **Point class implementation**
 ```c++
 class Point {
 public:
-    Point(int x = 0, int y = 0) : x(x), y(y) {} // Constructor
-    void print() const { // Print method
+    Point(int x = 0, int y = 0) : x(x), y(y) {} 
+    void print() const { 
         std::cout << "Point(" << x << ", " << y << ")" << std::endl;
     }
 
 private:
-    int x, y; // Member variables
+    int x, y; 
 };
 ```
 The `Point class`, with its basic x and y coordinates and a simple `print` function, is used to test the functionality of the `ReferenceCounted` template. By applying `ReferenceCounted` to a class as straightforward as `Point`, we can focus on verifying the correctness of reference counting mechanics before integrating them with more complex classes like `my_string`.
 
-**Main function implementation**
+**main.cpp** file details:
+
 The main function in this code serves as a comprehensive test for the ReferenceCounted template class. It demonstrates how reference counting works with different data types—int, double, string, and Point. By creating and copying these ReferenceCounted objects within various scopes, the program tests the automatic incrementing and decrementing of reference counts and memory management.
 
 Testing with an integer
@@ -292,7 +399,7 @@ ReferenceCounted<Point> pointCount(new Point(5, 10));
 ```
 
 ### Output
-![alt text](image-3.png)
+![alt text](image-4.png)
 The output demonstrates when each variable is created, copied, and destroyed, providing clear visibility into the reference counting mechanism. At the end, it shows how each variable is fully destroyed when its reference count reaches zero, indicating that the associated memory has been successfully freed. This ensures effective memory management and prevents memory leaks.
 
 

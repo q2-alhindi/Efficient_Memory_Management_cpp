@@ -15,23 +15,20 @@ int main() {
     // Testing with a double
     ReferenceCounted<double> doubleCount(new double(5.6777));
     std::cout << "double value: " << *doubleCount.get() << std::endl;
-
     {
         ReferenceCounted<double> doubleCopy = doubleCount;
     }
-
-    // Testing with a string
-    ReferenceCounted<std::string> stringCount(new std::string("Hello, template!"));
-    std::cout << "string value: " << *stringCount.get() << std::endl;
-
+    // Testing with my_string
+    ReferenceCounted<my_string> myStringCount(new my_string("Hello, World!"));
+    myStringCount.get()->print();
     {
-        ReferenceCounted<std::string> stringCopy = stringCount;
+        ReferenceCounted<my_string> myStringCopy = myStringCount;
+        myStringCopy.get()->print();
     }
 
     // Testing with Point
     ReferenceCounted<Point> pointCount(new Point(5, 10));
     pointCount.get()->print();
-
     {
         ReferenceCounted<Point> pointCopy = pointCount;
         pointCopy.get()->print();
